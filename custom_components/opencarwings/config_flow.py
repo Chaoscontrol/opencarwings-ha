@@ -11,7 +11,7 @@ from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN, DEFAULT_SERVER_URL
+from .const import DOMAIN, DEFAULT_SERVER_URL, CONF_DISTANCE_UNIT, UNIT_SYSTEMS
 from .api_client import OpenCarwingsApiClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -33,6 +33,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     {
                         vol.Required(CONF_API_KEY): str,
                         vol.Required(CONF_URL, default=DEFAULT_SERVER_URL): str,
+                        vol.Required(CONF_DISTANCE_UNIT, default="km"): vol.In(UNIT_SYSTEMS),
                     }
                 ),
             )
@@ -59,6 +60,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data={
                     "api_key": user_input[CONF_API_KEY],
                     "server_url": user_input[CONF_URL],
+                    "distance_unit": user_input[CONF_DISTANCE_UNIT],
                 },
             )
 
@@ -71,6 +73,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     {
                         vol.Required(CONF_API_KEY): str,
                         vol.Required(CONF_URL, default=DEFAULT_SERVER_URL): str,
+                        vol.Required(CONF_DISTANCE_UNIT, default="km"): vol.In(UNIT_SYSTEMS),
                     }
                 ),
                 errors=errors,

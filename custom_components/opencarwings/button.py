@@ -161,7 +161,7 @@ class OpenCarwingsButton(ButtonEntity):
                     self.vin,
                 )
                 # Trigger a data refresh to get updated status
-                await self.coordinator.async_refresh_car_data(self.vin)
+                await self.coordinator.async_request_refresh()
 
                 # Schedule delayed refreshes to catch status updates
                 async def delayed_refresh(_):

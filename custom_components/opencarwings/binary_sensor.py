@@ -77,13 +77,7 @@ BINARY_SENSOR_TYPES = {
         "value_key": "batt_heater_status",
         "value_map": None,  # Direct boolean value from API
     },
-    "location_home": {
-        "name": "At Home Location",
-        "device_class": BinarySensorDeviceClass.PRESENCE,
-        "icon": "mdi:home",
-        "value_key": "location_home",
-        "value_map": None,  # Direct boolean value from API
-    },
+
     "batt_heater_avail": {
         "name": "Battery Heater Available",
         "device_class": None,
@@ -190,8 +184,14 @@ class OpenCarwingsBinarySensor(CoordinatorEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         """Return true if the binary sensor is on."""
+        # Always get the latest data from the coordinator
+        try:
+            latest_data = self.coordinator.data[self._vin]
+        except (KeyError, TypeError):
+            latest_data = self._car_info
+
         value_key = self._sensor_config["value_key"]
-        raw_value = self._car_info.get(value_key)
+        raw_value = latest_data.get(value_key)
 
         if raw_value is None:
             return None

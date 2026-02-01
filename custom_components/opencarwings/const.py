@@ -8,12 +8,18 @@ DEFAULT_SERVER_URL = "https://opencarwings.viaaq.eu"
 # Configuration keys
 CONF_API_KEY = "api_key"
 CONF_SERVER_URL = "server_url"
+CONF_DISTANCE_UNIT = "distance_unit"
+
+UNIT_SYSTEMS = {
+    "km": "Kilometers",
+    "mi": "Miles",
+}
 
 # Sensor types - Updated to match OpenAPI EVInfo and LocationInfo fields
 SENSOR_TYPES = {
     # Battery and charging data
     "soc": {
-        "name": "Battery Level",
+        "name": "Battery Level (SoC)",
         "icon": "mdi:battery",
         "unit": "%",
         "device_class": "battery",
@@ -115,6 +121,13 @@ SENSOR_TYPES = {
         "device_class": "duration",
         "entity_category": "diagnostic",
     },
+    "tcu_configuration": {
+        "name": "TCU Configuration",
+        "icon": "mdi:chip",
+        "unit": None,
+        "device_class": "timestamp",
+        "entity_category": "diagnostic",
+    },
     "command_type_display": {
         "name": "Last Command Type",
         "icon": "mdi:text-short",
@@ -151,35 +164,6 @@ SENSOR_TYPES = {
         "device_class": None,
         "entity_category": "diagnostic",
     },
-    "tcu_version": {
-        "name": "TCU Version",
-        "icon": "mdi:chip",
-        "unit": None,
-        "device_class": None,
-        "entity_category": "diagnostic",
-    },
-    "tcu_model": {
-        "name": "TCU Model",
-        "icon": "mdi:chip",
-        "unit": None,
-        "device_class": None,
-        "entity_category": "diagnostic",
-    },
-    "tcu_serial": {
-        "name": "TCU Serial",
-        "icon": "mdi:barcode",
-        "unit": None,
-        "device_class": None,
-        "entity_category": "diagnostic",
-    },
-    "iccid": {
-        "name": "ICCID",
-        "icon": "mdi:sim-outline",
-        "unit": None,
-        "device_class": None,
-        "entity_category": "diagnostic",
-    },
-
     # Timestamps
     "last_updated": {
         "name": "Last Updated",
@@ -194,18 +178,4 @@ SENSOR_TYPES = {
         "device_class": "timestamp",
         "entity_category": "diagnostic",
     },
-    "location_last_updated": {
-        "name": "Location Last Updated",
-        "icon": "mdi:map-clock",
-        "unit": None,
-        "device_class": "timestamp",
-        "entity_category": "diagnostic",
-    },
-    "last_connection": {
-        "name": "Last Connection",
-        "icon": "mdi:connection",
-        "unit": None,
-        "device_class": "timestamp",
-        "entity_category": "diagnostic",
-    }
 }

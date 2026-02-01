@@ -28,6 +28,7 @@ class OpenCarwingsDataUpdateCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self) -> dict:
         """Fetch data from OpenCARWINGS API."""
+        _LOGGER.debug("Starting scheduled data update from OpenCARWINGS")
         try:
             # Get fresh data from API
             # We need to fetch the list first to get VINs

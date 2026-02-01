@@ -27,6 +27,7 @@ async def async_setup_entry(
     """Set up OpenCARWINGS sensors from a config entry."""
     coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
     api_client = hass.data[DOMAIN][entry.entry_id]["api_client"]
+    distance_unit = entry.data.get("distance_unit", "km")
 
     # Get initial car data
     car_data = coordinator.data
@@ -50,6 +51,7 @@ async def async_setup_entry(
                         car_info=car_info,
                         sensor_type=sensor_type,
                         sensor_config=sensor_config,
+                        distance_unit=distance_unit,
                     )
                 )
 
@@ -66,6 +68,7 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
         car_info: dict[str, Any],
         sensor_type: str,
         sensor_config: dict[str, Any],
+        distance_unit: str = "km",
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
@@ -106,6 +109,12 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
         self._attr_icon = sensor_config["icon"]
         self._attr_device_class = sensor_config["device_class"]
         
+        # Apply distance unit settings
+        if sensor_type == "odometer":
+            self._attr_native_unit_of_measurement = distance_unit
+        elif sensor_type in ["range_acon", "range_acoff"]:
+            self._attr_suggested_unit_of_measurement = distance_unit
+        
         # Set entity category if defined
         if "entity_category" in sensor_config:
             self._attr_entity_category = EntityCategory(sensor_config["entity_category"])
@@ -128,12 +137,15 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
     @property
     def native_value(self) -> Any:
         """Return the state of the sensor."""
-        value = self._car_info.get(self._sensor_type)
-        
+        # Always get the latest data from the coordinator
+        try:
+            latest_data = self.coordinator.data[self._vin]
+        except (KeyError, TypeError):
+            # Fallback if specific car data is missing but coordinator has data
+            latest_data = self._car_info
 
+        value = latest_data.get(self._sensor_type)
 
-        # Parse timestamp string to datetime object if needed
-        
         # Parse timestamp string to datetime object if needed
         if (
             self._sensor_config.get("device_class") == "timestamp"
@@ -147,6 +159,24 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
+        # Get latest data
+        try:
+            latest_data = self.coordinator.data[self._vin]
+        except (KeyError, TypeError):
+            latest_data = self._car_info
+
+        if self._sensor_type == "tcu_configuration":
+            return {
+                "tcu_dial_code": latest_data.get("tcu_dial_code"),
+                "tcu_apn": latest_data.get("tcu_apn"),
+                "tcu_apn_user": latest_data.get("tcu_apn_user"),
+                "tcu_apn_password": latest_data.get("tcu_apn_password"),
+                "tcu_dns1": latest_data.get("tcu_dns1"),
+                "tcu_dns2": latest_data.get("tcu_dns2"),
+                "tcu_server_url": latest_data.get("tcu_server_url"),
+                "tcu_proxy_url": latest_data.get("tcu_proxy_url"),
+                "tcu_connection_type": latest_data.get("tcu_connection_type"),
+            }
         return {}
 
     async def async_added_to_hass(self) -> None:

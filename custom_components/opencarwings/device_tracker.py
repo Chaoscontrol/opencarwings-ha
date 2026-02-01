@@ -62,7 +62,7 @@ class OpenCarwingsDeviceTracker(TrackerEntity):
         # Extract car details for naming
         car_nickname = car_info.get('nickname', 'Vehicle')
         car_make = car_info.get('make', 'Nissan')
-        car_model = car_info.get('model', 'LEAF')
+        car_model = car_info.get('model', 'Leaf')
         car_year = car_info.get('year', '')
         
         # Create car name for display
@@ -95,10 +95,18 @@ class OpenCarwingsDeviceTracker(TrackerEntity):
         )
 
     @property
+    def _car_data(self) -> dict[str, Any]:
+        """Get the latest car data."""
+        try:
+            return self._coordinator.data[self._vin]
+        except (KeyError, TypeError):
+            return self._car_info
+
+    @property
     def latitude(self) -> float | None:
         """Return latitude value."""
         try:
-            val = self._car_info.get("location_latitude")
+            val = self._car_data.get("location_latitude")
             return float(val) if val is not None else None
         except (ValueError, TypeError):
             return None
@@ -107,7 +115,7 @@ class OpenCarwingsDeviceTracker(TrackerEntity):
     def longitude(self) -> float | None:
         """Return longitude value."""
         try:
-            val = self._car_info.get("location_longitude")
+            val = self._car_data.get("location_longitude")
             return float(val) if val is not None else None
         except (ValueError, TypeError):
             return None
@@ -115,20 +123,32 @@ class OpenCarwingsDeviceTracker(TrackerEntity):
     @property
     def location_accuracy(self) -> int:
         """Return the location accuracy in meters."""
-        val = self._car_info.get("location_accuracy")
+        val = self._car_data.get("location_accuracy")
         return int(val) if val is not None else 0
-
-
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
+        data = self._car_data
         return {
             "vin": self._vin,
-            "make": self._car_info.get("make"),
-            "model": self._car_info.get("model"),
-            "year": self._car_info.get("year"),
-            "last_location_update": self._car_info.get("last_location_update"),
+            "make": data.get("make"),
+            "model": data.get("model"),
+            "year": data.get("year"),
+            "navi_version": data.get("navi_version"),
+            "map_version": data.get("map_version"),
+            "tcu_version_navi": data.get("tcu_version"),
+            "tcu_version_tcu": data.get("tcu_ver"),
+            "vehicle_code1": data.get("vehicle_code1"),
+            "vehicle_code2": data.get("vehicle_code2"),
+            "vehicle_code3": data.get("vehicle_code3"),
+            "vehicle_code4": data.get("vehicle_code4"),
+            "tcu_id": data.get("tcu_model"),
+            "navi_id": data.get("tcu_serial"),
+            "sim_id": data.get("iccid"),
+            "last_connection": data.get("last_connection"),
+            "location_last_updated": data.get("location_last_updated"),
+            "location_home": data.get("location_home"),
         }
 
     async def async_update(self) -> None:

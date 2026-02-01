@@ -157,7 +157,14 @@ class OpenCarwingsApiClient:
 
                 # Check if the command was successful
                 data = await response.json()
-                if data.get("status") == "success":
+                
+                # Verify success based on 'status' OR 'message' content
+                is_success = (
+                    data.get("status") == "success" or 
+                    "successfully" in str(data.get("message", "")).lower()
+                )
+
+                if is_success:
                     _LOGGER.info("Command %s sent successfully to car %s", command_type, vin)
                     return True
                 else:
@@ -175,7 +182,7 @@ class OpenCarwingsApiClient:
             return False
 
     def _process_car_data(self, raw_data: Any) -> Dict[str, Any]:
-        """Process raw car data from /api/car/ into structured format."""
+        """Process raw car data from /api/car/ into structured format (VINs only)."""
         processed_data = {}
 
         try:
@@ -196,73 +203,20 @@ class OpenCarwingsApiClient:
             # Process each car in the response
             for car in cars:
                 if not isinstance(car, dict):
-                    _LOGGER.warning("Skipping non-dict car data: %s", type(car))
                     continue
 
                 vin = car.get("vin", "unknown")
                 if not vin or vin == "unknown":
-                    _LOGGER.warning("Car data missing VIN: %s", car)
                     continue
 
-                # Extract ev_info data
-                ev_info = car.get("ev_info", {})
-                
-                # Extract location data
-                location_info = car.get("location", {})
-
+                # Only return the VIN for the initial list
+                # Detailed data will be fetched by _process_specific_car_data
                 processed_data[vin] = {
-                    # Basic vehicle info from CarSerializerList
-                    "vin": vin,
-                    "nickname": car.get("nickname"),
-                    "make": car.get("make", "Nissan"),
-                    "model": car.get("model", "LEAF"),
-                    "year": car.get("year"),
-                    "last_connection": car.get("last_connection"),
-                    "carrier": car.get("carrier"),
-                    "signal_level": car.get("signal_level"),
-                    "odometer": car.get("odometer"),
-                    "tcu_version": car.get("tcu_version"),
-
-                    # EVInfo data - Battery and charging
-                    "range_acon": ev_info.get("range_acon"),
-                    "range_acoff": ev_info.get("range_acoff"),
-                    "plugged_in": ev_info.get("plugged_in"),
-                    "charging": ev_info.get("charging"),
-                    "charge_finish": ev_info.get("charge_finish"),
-                    "quick_charging": ev_info.get("quick_charging"),
-                    "ac_status": ev_info.get("ac_status"),
-                    "charge_bars": ev_info.get("charge_bars"),
-                    "car_running": ev_info.get("car_running"),
-                    "car_gear": ev_info.get("car_gear"),
-                    "eco_mode": ev_info.get("eco_mode"),
-                    "soh": ev_info.get("soh"),  # State of Health
-                    "soc": ev_info.get("soc"),  # State of Charge
-                    "soc_display": ev_info.get("soc_display"),
-                    "wh_content": ev_info.get("wh_content"),
-                    "cap_bars": ev_info.get("cap_bars"),
-                    "gids": ev_info.get("gids"),
-                    "counter": ev_info.get("counter"),
-                    "max_gids": ev_info.get("max_gids"),
-                    "full_chg_time": ev_info.get("full_chg_time"),
-                    "limit_chg_time": ev_info.get("limit_chg_time"),
-                    "obc_6kw": ev_info.get("obc_6kw"),
-                    "param21": ev_info.get("param21"),
-                    "force_soc_display": ev_info.get("force_soc_display"),
-                    "obc_6kw_avail": ev_info.get("obc_6kw_avail"),
-                    "batt_heater_avail": ev_info.get("batt_heater_avail"),
-                    "batt_heater_status": ev_info.get("batt_heater_status"),
-                    "last_updated": ev_info.get("last_updated"),
-
-                    # LocationInfo data
-                    "location_latitude": location_info.get("lat"),
-                    "location_longitude": location_info.get("lon"),
-                    "location_home": location_info.get("home"),
-                    "location_last_updated": location_info.get("last_updated"),
+                    "vin": vin
                 }
 
         except Exception as err:
             _LOGGER.error("Error processing car data: %s", err)
-            _LOGGER.debug("Raw data that caused error: %s", raw_data)
             return {}
 
         return processed_data
@@ -270,6 +224,10 @@ class OpenCarwingsApiClient:
     def _process_specific_car_data(self, raw_data: Any) -> Dict[str, Any]:
         """Process raw car data from /api/car/{vin}/ into structured format."""
         processed_data = {}
+        
+        # Remove sensitive sms_config if present
+        if isinstance(raw_data, dict) and "sms_config" in raw_data:
+            raw_data.pop("sms_config")
 
         try:
             if not isinstance(raw_data, dict):
@@ -292,7 +250,7 @@ class OpenCarwingsApiClient:
                 "vin": vin,
                 "nickname": raw_data.get("nickname"),
                 "make": raw_data.get("make", "Nissan"),
-                "model": raw_data.get("model", "LEAF"),
+                "model": raw_data.get("model", "Leaf"),
                 "year": raw_data.get("year"),
                 "color": raw_data.get("color"),
                 "vehicle_code1": raw_data.get("vehicle_code1"),
@@ -325,7 +283,10 @@ class OpenCarwingsApiClient:
                 "tcu_version": raw_data.get("tcu_version"),
                 "owner": raw_data.get("owner"),
 
-                # TCU Configuration data
+                # Aggregated TCU config sensor
+                "tcu_configuration": tcu_config.get("last_updated"),
+
+                # TCU Configuration data as attributes
                 "tcu_dial_code": tcu_config.get("dial_code"),
                 "tcu_apn": tcu_config.get("apn"),
                 "tcu_apn_user": tcu_config.get("apn_user"),
@@ -384,6 +345,7 @@ class OpenCarwingsApiClient:
             _LOGGER.debug("Raw data that caused error: %s", raw_data)
             return {}
 
+        _LOGGER.debug("Processed specific car data: %s", processed_data)
         return processed_data
 
     def _safe_get(self, data: Dict[str, Any], *keys: str) -> Any:

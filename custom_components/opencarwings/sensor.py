@@ -121,7 +121,6 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
             manufacturer=car_info.get('make', 'Nissan'),
             model=car_info.get('model', 'LEAF'),
             suggested_area="Garage" if car_info.get('location_home') else None,
-            sw_version=car_info.get('tcu_version'),
         )
 
     @property

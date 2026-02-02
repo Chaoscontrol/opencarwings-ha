@@ -1,16 +1,13 @@
 """The OpenCARWINGS integration."""
 from __future__ import annotations
 
-import asyncio
 import logging
-from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DOMAIN, DEFAULT_SCAN_INTERVAL
+from .const import DOMAIN
 from .api_client import OpenCarwingsApiClient
 from .coordinator import OpenCarwingsDataUpdateCoordinator
 

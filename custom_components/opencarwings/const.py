@@ -38,6 +38,7 @@ SENSOR_TYPES = {
         "unit": "km",
         "device_class": "distance",
         "state_class": "measurement",
+        "suggested_display_precision": 1,
     },
     "range_acoff": {
         "name": "Range (A/C Off)",
@@ -45,6 +46,7 @@ SENSOR_TYPES = {
         "unit": "km",
         "device_class": "distance",
         "state_class": "measurement",
+        "suggested_display_precision": 1,
     },
     "charge_bars": {
         "name": "Battery Level (Bars)",
@@ -58,7 +60,7 @@ SENSOR_TYPES = {
         "icon": "mdi:battery-charging",
         "unit": "Wh",
         "device_class": "energy",
-        "state_class": "measurement",
+        "state_class": "total",
     },
     "cap_bars": {
         "name": "Capacity Bars",
@@ -162,6 +164,7 @@ SENSOR_TYPES = {
         "unit": "km",
         "device_class": "distance",
         "state_class": "total_increasing",
+        "suggested_display_precision": 0,
     },
     "signal_level": {
         "name": "Signal Level",

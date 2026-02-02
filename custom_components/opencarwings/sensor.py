@@ -106,6 +106,8 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
                 self._attr_state_class = SensorStateClass.MEASUREMENT
             elif state_class_value == "total_increasing":
                 self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+            elif state_class_value == "total":
+                self._attr_state_class = SensorStateClass.TOTAL
         
         # Apply distance unit settings
         if sensor_type == "odometer":
@@ -117,8 +119,10 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
         if "entity_category" in sensor_config:
             self._attr_entity_category = EntityCategory(sensor_config["entity_category"])
 
-        # Set suggested precision for battery
-        if sensor_type in ["soc", "soc_display"]:
+        # Set suggested display precision from config or defaults
+        if "suggested_display_precision" in sensor_config:
+            self._attr_suggested_display_precision = sensor_config["suggested_display_precision"]
+        elif sensor_type in ["soc", "soc_display"]:
             self._attr_suggested_display_precision = 1
         
         # Create device info for proper device grouping

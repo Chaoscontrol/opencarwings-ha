@@ -4,20 +4,20 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.const import EntityCategory
-from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, SENSOR_TYPES
-from .api_client import OpenCarwingsApiClient
+from .coordinator import OpenCarwingsDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -26,8 +26,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up OpenCARWINGS sensors from a config entry."""
     coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
-    api_client = hass.data[DOMAIN][entry.entry_id]["api_client"]
-    distance_unit = entry.data.get("distance_unit", "km")
+    # Check options first (for reconfiguration), then fall back to data
+    distance_unit = entry.options.get("distance_unit", entry.data.get("distance_unit", "km"))
 
     # Get initial car data
     car_data = coordinator.data
@@ -39,14 +39,9 @@ async def async_setup_entry(
         for sensor_type, sensor_config in SENSOR_TYPES.items():
             # Check if the sensor type exists in car data and has a valid value
             if sensor_type in car_info and car_info[sensor_type] is not None:
-                # Skip location sensors if no valid coordinates
-                if sensor_type in ["location_latitude", "location_longitude"] and car_info[sensor_type] is None:
-                    continue
-
                 entities.append(
                     OpenCarwingsSensor(
                         coordinator=coordinator,
-                        api_client=api_client,
                         vin=vin,
                         car_info=car_info,
                         sensor_type=sensor_type,
@@ -57,13 +52,15 @@ async def async_setup_entry(
 
     async_add_entities(entities)
 
-class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
+
+class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
     """Representation of an OpenCARWINGS sensor."""
+
+    _attr_has_entity_name = True
 
     def __init__(
         self,
-        coordinator,
-        api_client: OpenCarwingsApiClient,
+        coordinator: OpenCarwingsDataUpdateCoordinator,
         vin: str,
         car_info: dict[str, Any],
         sensor_type: str,
@@ -72,7 +69,6 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
-        self._api_client = api_client
         self._vin = vin
         self._car_info = car_info
         self._sensor_type = sensor_type
@@ -87,27 +83,29 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
         # Create car name for display (device name)
         if car_nickname and car_nickname != vin:
             device_display_name = car_nickname
-            car_name_clean = car_nickname.lower().replace(' ', '_')
         else:
             device_display_name = f"{car_make} {car_model}"
             if car_year:
                 device_display_name += f" ({car_year})"
-            car_name_clean = f"{car_make.lower()}_{car_model.lower()}"
-            if car_year:
-                car_name_clean += f"_{car_year}"
 
         # Create unique_id with VIN
         sensor_name_clean = sensor_config['name'].replace(' ', '_').lower()
         self._attr_unique_id = f"{vin}_{sensor_name_clean}"
         
-        # Create entity name (display name) - proper capitalization
-        self._attr_name = f"{device_display_name} {sensor_config['name']}"
+        # Entity name (without device prefix - has_entity_name handles this)
+        self._attr_name = sensor_config['name']
         
         self._attr_native_unit_of_measurement = sensor_config["unit"]
         self._attr_icon = sensor_config["icon"]
-        self._attr_native_unit_of_measurement = sensor_config["unit"]
-        self._attr_icon = sensor_config["icon"]
         self._attr_device_class = sensor_config["device_class"]
+        
+        # Set state_class if defined
+        if "state_class" in sensor_config:
+            state_class_value = sensor_config["state_class"]
+            if state_class_value == "measurement":
+                self._attr_state_class = SensorStateClass.MEASUREMENT
+            elif state_class_value == "total_increasing":
+                self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         
         # Apply distance unit settings
         if sensor_type == "odometer":
@@ -131,7 +129,6 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
             model=car_model,
             suggested_area="Garage" if car_info.get('location_home') else None,
             sw_version=car_info.get('tcu_version'),
-            via_device=(DOMAIN, vin),
         )
 
     @property
@@ -178,13 +175,3 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity, RestoreEntity):
                 "tcu_connection_type": latest_data.get("tcu_connection_type"),
             }
         return {}
-
-    async def async_added_to_hass(self) -> None:
-        """When entity is added to hass."""
-        await super().async_added_to_hass()
-
-        # Restore state on startup
-        last_state = await self.async_get_last_state()
-        if last_state is not None:
-            self._attr_native_value = last_state.state
-            _LOGGER.debug("Restored state for %s: %s", self._attr_name, self._attr_native_value)

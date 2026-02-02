@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "requirements": [],
+  "requirements": ["aiohttp"],
   "dependencies": [],
   "codeowners": ["@Chaoscontrol"],
   "config_flow": true,

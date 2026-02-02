@@ -4,6 +4,8 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api_client import OpenCarwingsApiClient
@@ -14,13 +16,18 @@ _LOGGER = logging.getLogger(__name__)
 class OpenCarwingsDataUpdateCoordinator(DataUpdateCoordinator):
     """Custom coordinator for OpenCARWINGS data updates."""
 
-    def __init__(self, hass, api_client: OpenCarwingsApiClient) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        config_entry: ConfigEntry,
+        api_client: OpenCarwingsApiClient,
+    ) -> None:
         """Initialize the coordinator."""
         super().__init__(
             hass,
             _LOGGER,
-            name=f"{DOMAIN}_coordinator",
-            update_method=self._async_update_data,
+            name=DOMAIN,
+            config_entry=config_entry,
             update_interval=timedelta(minutes=DEFAULT_SCAN_INTERVAL),
         )
         self.api_client = api_client

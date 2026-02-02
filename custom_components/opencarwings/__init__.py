@@ -34,7 +34,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     # Create data update coordinator
-    coordinator = OpenCarwingsDataUpdateCoordinator(hass, api_client)
+    coordinator = OpenCarwingsDataUpdateCoordinator(hass, entry, api_client)
 
     # Fetch initial data
     await coordinator.async_config_entry_first_refresh()

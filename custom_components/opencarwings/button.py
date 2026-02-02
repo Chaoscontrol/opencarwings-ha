@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List
+from typing import Any
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
@@ -10,11 +10,46 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import OpenCarwingsDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+# Button configurations based on OpenCARWINGS API commands
+BUTTON_TYPES = [
+    {
+        "key": "refresh_data",
+        "name": "Refresh Data",
+        "command_type": 1,
+        "icon": "mdi:refresh",
+    },
+    {
+        "key": "charge_start",
+        "name": "Start Charging",
+        "command_type": 2,
+        "icon": "mdi:ev-station",
+    },
+    {
+        "key": "ac_on",
+        "name": "Start A/C",
+        "command_type": 3,
+        "icon": "mdi:air-conditioner",
+    },
+    {
+        "key": "ac_off",
+        "name": "Stop A/C",
+        "command_type": 4,
+        "icon": "mdi:air-conditioner",
+    },
+    {
+        "key": "read_configuration",
+        "name": "Read TCU Configuration",
+        "command_type": 5,
+        "icon": "mdi:cog",
+    },
+]
 
 
 async def async_setup_entry(
@@ -40,116 +75,66 @@ async def async_setup_entry(
         # Create car name for display
         if car_nickname and car_nickname != vin:
             device_display_name = car_nickname
-            car_name_clean = car_nickname.lower().replace(" ", "_")
         else:
             device_display_name = f"{car_make} {car_model}"
             if car_year:
                 device_display_name += f" ({car_year})"
-            car_name_clean = f"{car_make.lower()}_{car_model.lower()}"
-            if car_year:
-                car_name_clean += f"_{car_year}"
 
-        # Define button configurations based on OpenCARWINGS API commands
-        button_configs = [
-            {
-                "key": "refresh_data",
-                "name": "Refresh Data",
-                "command_type": 1,
-                "icon": "mdi:refresh",
-                "description": "Trigger a manual refresh of car data",
-            },
-            {
-                "key": "charge_start",
-                "name": "Start Charging",
-                "command_type": 2,
-                "icon": "mdi:ev-station",
-                "description": "Start charging the vehicle",
-            },
-            {
-                "key": "ac_on",
-                "name": "Start A/C",
-                "command_type": 3,
-                "icon": "mdi:air-conditioner",
-                "description": "Start air conditioning",
-            },
-            {
-                "key": "ac_off",
-                "name": "Stop A/C",
-                "command_type": 4,
-                "icon": "mdi:air-conditioner",
-                "description": "Stop air conditioning",
-            },
-            {
-                "key": "read_configuration",
-                "name": "Read Configuration",
-                "command_type": 5,
-                "icon": "mdi:cog",
-                "description": "Read vehicle configuration",
-            },
-        ]
-
-        for button_config in button_configs:
-            button_name_clean = button_config["name"].replace(" ", "_").lower()
-            # Entity name (display name) - proper capitalization
-            entity_name = f"{device_display_name} {button_config['name']}"
-            # Entity ID (unique_id) - VIN prefix
-            entity_id = f"{vin}_{button_name_clean}"
-
-            entity = OpenCarwingsButton(
-                coordinator=coordinator,
-                vin=vin,
-                button_config=button_config,
-                device_display_name=device_display_name,
-                car_make=car_make,
-                car_model=car_model,
-                car_year=car_year,
-                car_nickname=car_nickname,
-                entity_name=entity_name,
-                entity_id=entity_id,
+        for button_config in BUTTON_TYPES:
+            entities.append(
+                OpenCarwingsButton(
+                    coordinator=coordinator,
+                    vin=vin,
+                    button_config=button_config,
+                    device_display_name=device_display_name,
+                    car_make=car_make,
+                    car_model=car_model,
+                )
             )
-
-            entities.append(entity)
 
     async_add_entities(entities)
 
 
-class OpenCarwingsButton(ButtonEntity):
+class OpenCarwingsButton(CoordinatorEntity, ButtonEntity):
     """OpenCARWINGS button entity."""
+
+    _attr_has_entity_name = True
 
     def __init__(
         self,
         coordinator: OpenCarwingsDataUpdateCoordinator,
         vin: str,
-        button_config: Dict[str, Any],
+        button_config: dict[str, Any],
         device_display_name: str,
         car_make: str,
         car_model: str,
-        car_year: str | None,
-        car_nickname: str | None,
-        entity_name: str,
-        entity_id: str,
     ) -> None:
         """Initialize the button entity."""
-        self.coordinator = coordinator
-        self.vin = vin
+        super().__init__(coordinator)
+        self._vin = vin
         self._button_config = button_config
+        
+        # Create unique_id with VIN
+        button_name_clean = button_config["name"].replace(" ", "_").lower()
+        self._attr_unique_id = f"{vin}_{button_name_clean}"
+        
+        # Entity name (without device prefix - has_entity_name handles this)
+        self._attr_name = button_config["name"]
+        self._attr_icon = button_config["icon"]
+        
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, vin)},
             name=device_display_name,
             manufacturer=car_make,
             model=car_model,
             suggested_area="Garage",
-            via_device=(DOMAIN, vin),
         )
-        self._attr_unique_id = entity_id
-        self._attr_name = entity_name
-        self._attr_icon = button_config["icon"]
 
     async def async_press(self) -> None:
         """Handle button press."""
         try:
             success = await self.coordinator.api_client.async_send_command(
-                self.vin, 
+                self._vin, 
                 self._button_config["command_type"],
                 {"command": self._button_config["key"]}
             )
@@ -158,7 +143,7 @@ class OpenCarwingsButton(ButtonEntity):
                 _LOGGER.info(
                     "Command '%s' sent successfully to car %s",
                     self._button_config["key"],
-                    self.vin,
+                    self._vin,
                 )
                 # Trigger a data refresh to get updated status
                 await self.coordinator.async_request_refresh()
@@ -174,13 +159,13 @@ class OpenCarwingsButton(ButtonEntity):
                 _LOGGER.error(
                     "Failed to send command '%s' to car %s",
                     self._button_config["key"],
-                    self.vin,
+                    self._vin,
                 )
                 
         except Exception as err:
             _LOGGER.error(
                 "Error sending command '%s' to car %s: %s",
                 self._button_config["key"],
-                self.vin,
+                self._vin,
                 err,
             )

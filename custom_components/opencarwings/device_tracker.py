@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import OpenCarwingsDataUpdateCoordinator
@@ -44,8 +45,10 @@ async def async_setup_entry(
 
     async_add_entities(entities)
 
-class OpenCarwingsDeviceTracker(TrackerEntity):
+class OpenCarwingsDeviceTracker(CoordinatorEntity, TrackerEntity):
     """Representation of an OpenCARWINGS device tracker."""
+
+    _attr_has_entity_name = True
 
     def __init__(
         self,
@@ -54,8 +57,7 @@ class OpenCarwingsDeviceTracker(TrackerEntity):
         car_info: dict[str, Any],
     ) -> None:
         """Initialize the device tracker."""
-        super().__init__()
-        self._coordinator = coordinator
+        super().__init__(coordinator)
         self._vin = vin
         self._car_info = car_info
 
@@ -76,8 +78,8 @@ class OpenCarwingsDeviceTracker(TrackerEntity):
         # Create unique_id with VIN prefix
         self._attr_unique_id = f"{vin}_location"
         
-        # Create entity name (display name) - proper capitalization
-        self._attr_name = f"{device_display_name} Location"
+        # Entity name (without device prefix - has_entity_name handles this)
+        self._attr_name = "Location"
         self._attr_icon = "mdi:car-connected"
 
         # Set source type
@@ -91,14 +93,13 @@ class OpenCarwingsDeviceTracker(TrackerEntity):
             model=car_model,
             suggested_area="Garage" if car_info.get('location_home') else None,
             sw_version=car_info.get('tcu_version'),
-            via_device=(DOMAIN, vin),
         )
 
     @property
     def _car_data(self) -> dict[str, Any]:
         """Get the latest car data."""
         try:
-            return self._coordinator.data[self._vin]
+            return self.coordinator.data[self._vin]
         except (KeyError, TypeError):
             return self._car_info
 
@@ -150,12 +151,3 @@ class OpenCarwingsDeviceTracker(TrackerEntity):
             "location_last_updated": data.get("location_last_updated"),
             "location_home": data.get("location_home"),
         }
-
-    async def async_update(self) -> None:
-        """Update the device tracker."""
-        await self._coordinator.async_request_refresh()
-
-        # Get updated data
-        car_data = self._coordinator.data
-        if self._vin in car_data:
-            self._car_info = car_data[self._vin]

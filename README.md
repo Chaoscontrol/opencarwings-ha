@@ -8,9 +8,10 @@ A Home Assistant integration for OpenCARWINGS that provides real-time data from 
 - **Multiple vehicle support**: Handles multiple cars in your account automatically
 - **Automatic updates**: Polls data from OpenCARWINGS every 5 minutes
 - **Auto-Refresh**: Automatically polls for updates 30s and 60s after sending a command
-- **Manual controls**: Button controls for charging, A/C, and data refresh
+- **Control**: Start A/C, start/stop charging, and refresh data from the car.
+- **Flexible**: Works with the public OpenCarwings server or your own custom instance.
 - **Device Tracker**: GPS location with detailed vehicle attributes
-- **Configurable Units**: Choose between Kilometers and Miles during setup
+- **Configurable Units**: Choose between Kilometers and Miles during setup (affects Odometer entity)
 
 ## Installation
 
@@ -79,7 +80,7 @@ Press these to send remote commands to your car.
 | **Start Charging** | Begins charging immediately (if plugged in) |
 | **Start A/C** | Turns on Climate Control |
 | **Stop A/C** | Turns off Climate Control |
-| **Read Configuration** | Fetches TCU configuration from the car |
+| **Read TCU Configuration** | Fetches TCU configuration from the car |
 
 ### Device Tracker
 Shows the car's location on the map.

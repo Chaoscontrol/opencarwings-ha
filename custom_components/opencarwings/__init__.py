@@ -49,5 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        hass.data[DOMAIN].pop(entry.entry_id)
+        # Clean up coordinator and API client
+        data = hass.data[DOMAIN].pop(entry.entry_id)
+        await data["coordinator"].async_remove()
     return unload_ok

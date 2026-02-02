@@ -13,7 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SENSOR_TYPES
+from .const import DOMAIN, SENSOR_TYPES, get_device_display_name
 from .coordinator import OpenCarwingsDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -74,19 +74,8 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
         self._sensor_type = sensor_type
         self._sensor_config = sensor_config
 
-        # Extract car details for device info
-        car_nickname = car_info.get('nickname', 'Vehicle')
-        car_make = car_info.get('make', 'Nissan')
-        car_model = car_info.get('model', 'LEAF')
-        car_year = car_info.get('year', '')
-        
         # Create car name for display (device name)
-        if car_nickname and car_nickname != vin:
-            device_display_name = car_nickname
-        else:
-            device_display_name = f"{car_make} {car_model}"
-            if car_year:
-                device_display_name += f" ({car_year})"
+        device_display_name = get_device_display_name(car_info)
 
         # Create unique_id with VIN
         sensor_name_clean = sensor_config['name'].replace(' ', '_').lower()
@@ -129,8 +118,8 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, vin)},
             name=device_display_name,
-            manufacturer=car_make,
-            model=car_model,
+            manufacturer=car_info.get('make', 'Nissan'),
+            model=car_info.get('model', 'LEAF'),
             suggested_area="Garage" if car_info.get('location_home') else None,
             sw_version=car_info.get('tcu_version'),
         )

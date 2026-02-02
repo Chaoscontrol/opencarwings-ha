@@ -12,7 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, get_device_display_name
 from .coordinator import OpenCarwingsDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,18 +67,8 @@ async def async_setup_entry(
     # Create button entities for each car
     for vin, car_data in coordinator.data.items():
         # Get car metadata for device info
-        car_make = car_data.get("make", "Nissan")
-        car_model = car_data.get("model", "LEAF")
-        car_year = car_data.get("year")
-        car_nickname = car_data.get("nickname")
-
         # Create car name for display
-        if car_nickname and car_nickname != vin:
-            device_display_name = car_nickname
-        else:
-            device_display_name = f"{car_make} {car_model}"
-            if car_year:
-                device_display_name += f" ({car_year})"
+        device_display_name = get_device_display_name(car_data)
 
         for button_config in BUTTON_TYPES:
             entities.append(
@@ -87,8 +77,7 @@ async def async_setup_entry(
                     vin=vin,
                     button_config=button_config,
                     device_display_name=device_display_name,
-                    car_make=car_make,
-                    car_model=car_model,
+                    car_info=car_data,
                 )
             )
 
@@ -106,8 +95,7 @@ class OpenCarwingsButton(CoordinatorEntity, ButtonEntity):
         vin: str,
         button_config: dict[str, Any],
         device_display_name: str,
-        car_make: str,
-        car_model: str,
+        car_info: dict[str, Any],
     ) -> None:
         """Initialize the button entity."""
         super().__init__(coordinator)
@@ -125,8 +113,8 @@ class OpenCarwingsButton(CoordinatorEntity, ButtonEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, vin)},
             name=device_display_name,
-            manufacturer=car_make,
-            model=car_model,
+            manufacturer=car_info.get("make", "Nissan"),
+            model=car_info.get("model", "LEAF"),
             suggested_area="Garage",
         )
 

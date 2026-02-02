@@ -6,7 +6,6 @@ import logging
 from typing import Any, Dict, List, Optional
 
 import aiohttp
-import async_timeout
 
 from .const import DEFAULT_SERVER_URL
 
@@ -26,7 +25,7 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/car/"
 
         try:
-            async with async_timeout.timeout(30):
+            async with asyncio.timeout(30):
                 headers = {
                     "Authorization": f"Token {self.api_key}",
                     "Content-Type": "application/json",
@@ -53,7 +52,7 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/car/{vin}/"
 
         try:
-            async with async_timeout.timeout(30):
+            async with asyncio.timeout(30):
                 headers = {
                     "Authorization": f"Token {self.api_key}",
                     "Content-Type": "application/json",
@@ -80,7 +79,7 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/alerts/{vin}/"
 
         try:
-            async with async_timeout.timeout(30):
+            async with asyncio.timeout(30):
                 headers = {
                     "Authorization": f"Token {self.api_key}",
                     "Content-Type": "application/json",
@@ -107,7 +106,7 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/probe/location/{vin}/"
 
         try:
-            async with async_timeout.timeout(30):
+            async with asyncio.timeout(30):
                 headers = {
                     "Authorization": f"Token {self.api_key}",
                     "Content-Type": "application/json",
@@ -138,7 +137,7 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/command/{vin}/"
 
         try:
-            async with async_timeout.timeout(30):
+            async with asyncio.timeout(30):
                 headers = {
                     "Authorization": f"Token {self.api_key}",
                     "Content-Type": "application/json",

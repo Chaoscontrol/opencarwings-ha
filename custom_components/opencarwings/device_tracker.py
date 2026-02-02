@@ -12,7 +12,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, get_device_display_name
 from .coordinator import OpenCarwingsDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,19 +61,8 @@ class OpenCarwingsDeviceTracker(CoordinatorEntity, TrackerEntity):
         self._vin = vin
         self._car_info = car_info
 
-        # Extract car details for naming
-        car_nickname = car_info.get('nickname', 'Vehicle')
-        car_make = car_info.get('make', 'Nissan')
-        car_model = car_info.get('model', 'Leaf')
-        car_year = car_info.get('year', '')
-        
         # Create car name for display
-        if car_nickname and car_nickname != vin:
-            device_display_name = car_nickname
-        else:
-            device_display_name = f"{car_make} {car_model}"
-            if car_year:
-                device_display_name += f" ({car_year})"
+        device_display_name = get_device_display_name(car_info)
 
         # Create unique_id with VIN prefix
         self._attr_unique_id = f"{vin}_location"
@@ -89,8 +78,8 @@ class OpenCarwingsDeviceTracker(CoordinatorEntity, TrackerEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, vin)},
             name=device_display_name,
-            manufacturer=car_make,
-            model=car_model,
+            manufacturer=car_info.get('make', 'Nissan'),
+            model=car_info.get('model', 'Leaf'),
             suggested_area="Garage" if car_info.get('location_home') else None,
             sw_version=car_info.get('tcu_version'),
         )

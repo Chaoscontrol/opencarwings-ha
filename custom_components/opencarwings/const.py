@@ -1,6 +1,8 @@
 """Constants for the OpenCARWINGS integration."""
 from __future__ import annotations
 
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass
+
 DOMAIN = "opencarwings"
 DEFAULT_SCAN_INTERVAL = 5  # minutes
 DEFAULT_SERVER_URL = "https://opencarwings.viaaq.eu"
@@ -13,6 +15,70 @@ CONF_DISTANCE_UNIT = "distance_unit"
 UNIT_SYSTEMS = {
     "km": "Kilometers",
     "mi": "Miles",
+}
+
+# Binary sensor types
+BINARY_SENSOR_TYPES = {
+    "charging": {
+        "name": "Charging",
+        "device_class": BinarySensorDeviceClass.BATTERY_CHARGING,
+        "icon": "mdi:ev-station",
+        "value_key": "charging",
+    },
+    "plugged_in": {
+        "name": "Plugged In",
+        "device_class": BinarySensorDeviceClass.PLUG,
+        "icon": "mdi:power-plug",
+        "value_key": "plugged_in",
+    },
+    "charge_finish": {
+        "name": "Charge Complete",
+        "device_class": BinarySensorDeviceClass.BATTERY_CHARGING,
+        "icon": "mdi:battery-charging-100",
+        "value_key": "charge_finish",
+    },
+    "quick_charging": {
+        "name": "Quick Charging",
+        "device_class": BinarySensorDeviceClass.BATTERY_CHARGING,
+        "icon": "mdi:flash",
+        "value_key": "quick_charging",
+    },
+    "ac_status": {
+        "name": "A/C Active",
+        "device_class": BinarySensorDeviceClass.RUNNING,
+        "icon": "mdi:air-conditioner",
+        "value_key": "ac_status",
+    },
+    "eco_mode": {
+        "name": "Eco Mode",
+        "device_class": None,
+        "icon": "mdi:leaf",
+        "value_key": "eco_mode",
+    },
+    "car_running": {
+        "name": "Car Running",
+        "device_class": BinarySensorDeviceClass.RUNNING,
+        "icon": "mdi:car",
+        "value_key": "car_running",
+    },
+    "batt_heater_status": {
+        "name": "Battery Heater Active",
+        "device_class": BinarySensorDeviceClass.RUNNING,
+        "icon": "mdi:radiator",
+        "value_key": "batt_heater_status",
+    },
+    "batt_heater_avail": {
+        "name": "Battery Heater Available",
+        "device_class": None,
+        "icon": "mdi:radiator",
+        "value_key": "batt_heater_avail",
+    },
+    "obc_6kw_avail": {
+        "name": "OBC 6kW Available",
+        "device_class": None,
+        "icon": "mdi:lightning-bolt",
+        "value_key": "obc_6kw_avail",
+    },
 }
 
 # Sensor types - Updated to match OpenAPI EVInfo and LocationInfo fields
@@ -196,3 +262,19 @@ SENSOR_TYPES = {
         "entity_category": "diagnostic",
     },
 }
+
+
+def get_device_display_name(car_info: dict) -> str:
+    """Get the display name for a device."""
+    car_nickname = car_info.get('nickname', 'Vehicle')
+    car_make = car_info.get('make', 'Nissan')
+    car_model = car_info.get('model', 'LEAF')
+    car_year = car_info.get('year', '')
+    
+    if car_nickname and car_nickname != car_info.get('vin', ''):
+        return car_nickname
+    
+    device_display_name = f"{car_make} {car_model}"
+    if car_year:
+        device_display_name += f" ({car_year})"
+    return device_display_name

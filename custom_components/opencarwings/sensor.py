@@ -135,6 +135,14 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
 
         value = latest_data.get(self._sensor_type)
 
+        # Patch for odometer returning -1 when car is off
+        if (
+            self._sensor_type == "odometer"
+            and isinstance(value, (int, float))
+            and value < 0
+        ):
+            return None
+
         # Parse timestamp string to datetime object if needed
         if (
             self._sensor_config.get("device_class") == "timestamp"

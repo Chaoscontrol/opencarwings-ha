@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.components.device_tracker import SourceType
 from homeassistant.components.device_tracker.config_entry import TrackerEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -98,6 +98,11 @@ class OpenCarwingsDeviceTracker(CoordinatorEntity, TrackerEntity):
             model=car_info.get('model', 'Leaf'),
             suggested_area="Garage" if car_info.get('location_home') else None,
         )
+
+    @property
+    def available(self) -> bool:
+        """Return if entity is available."""
+        return super().available and self._vin in self.coordinator.data
 
     @property
     def _car_data(self) -> dict[str, Any]:

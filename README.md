@@ -35,7 +35,14 @@ This integration relies on the OpenCARWINGS API, which is a bridge to the OCW an
 2. **Post-Command Polling**: When you send a command (like "Start Charging"), the integration automatically checks for updates 30 seconds and 60 seconds later to capture the new status.
 3. **Dynamic Discovery**: If you add a new car to your account, it will be automatically detected during a periodic refresh. A new device and all its sensors will show up in Home Assistant automatically, no restart required.
 
+### Handling Removed Vehicles
+If a car is removed from your OpenCARWINGS account:
+1. All associated entities in Home Assistant will be marked as **Unavailable**.
+2. This preserves your historical data (energy usage, location history, etc.).
+3. If you wish to permanently remove the car from Home Assistant, you can use the **Delete** button on the Device page. This option only becomes available when the car is no longer present in the API data.
+
 > **Note**: The car itself may take a minute or two to wake up and report new data to the server. If "Last Updated" doesn't change immediately, it means the car hasn't reported in yet.
+
 
 ## Entities Breakdown
 

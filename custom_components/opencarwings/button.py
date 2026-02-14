@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
@@ -59,7 +59,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up OpenCARWINGS button entities from a config entry."""
     coordinator: OpenCarwingsDataUpdateCoordinator = hass.data[DOMAIN][
-        config_entry.entry_id
+        entry.entry_id
     ]["coordinator"]
 
     # Track discovered VINs to prevent duplicates
@@ -100,7 +100,7 @@ async def async_setup_entry(
                 _LOGGER.debug("Discovered new car %s in button platform", vin)
                 _add_entities_for_vin(vin, car_info)
 
-    config_entry.async_on_unload(coordinator.async_add_listener(_async_on_data_updated))
+    entry.async_on_unload(coordinator.async_add_listener(_async_on_data_updated))
 
 
 class OpenCarwingsButton(CoordinatorEntity, ButtonEntity):
@@ -136,6 +136,11 @@ class OpenCarwingsButton(CoordinatorEntity, ButtonEntity):
             model=car_info.get("model", "LEAF"),
             suggested_area="Garage",
         )
+
+    @property
+    def available(self) -> bool:
+        """Return if entity is available."""
+        return super().available and self._vin in self.coordinator.data
 
     async def async_press(self) -> None:
         """Handle button press."""

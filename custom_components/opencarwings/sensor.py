@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -138,6 +138,10 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
             model=car_info.get('model', 'LEAF'),
             suggested_area="Garage" if car_info.get('location_home') else None,
         )
+    @property
+    def available(self) -> bool:
+        """Return if entity is available."""
+        return super().available and self._vin in self.coordinator.data
 
     @property
     def native_value(self) -> Any:

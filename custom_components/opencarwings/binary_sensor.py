@@ -1,13 +1,16 @@
 """Binary sensor platform for OpenCARWINGS integration."""
 from __future__ import annotations
 
+import logging
 from typing import Any
+
+_LOGGER = logging.getLogger(__name__)
 
 from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -104,6 +107,11 @@ class OpenCarwingsBinarySensor(CoordinatorEntity, BinarySensorEntity):
             model=car_info.get('model', 'LEAF'),
             suggested_area="Garage" if car_info.get('location_home') else None,
         )
+
+    @property
+    def available(self) -> bool:
+        """Return if entity is available."""
+        return super().available and self._vin in self.coordinator.data
 
     @property
     def is_on(self) -> bool | None:

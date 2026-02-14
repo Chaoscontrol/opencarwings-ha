@@ -6,6 +6,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
 from .api_client import OpenCarwingsApiClient
@@ -61,3 +62,23 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data = hass.data[DOMAIN].pop(entry.entry_id)
         await data["coordinator"].async_remove()
     return unload_ok
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, config_entry: ConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Remove a config entry from a device."""
+    coordinator = hass.data[DOMAIN][config_entry.entry_id]["coordinator"]
+
+    # Extract VIN from identifiers
+    vin = None
+    for identifier in device_entry.identifiers:
+        if identifier[0] == DOMAIN:
+            vin = identifier[1]
+            break
+
+    if vin is None:
+        return True
+
+    # Allow removal if car is not in latest API data
+    return vin not in coordinator.data

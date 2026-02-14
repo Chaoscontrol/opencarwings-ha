@@ -25,13 +25,12 @@ async def async_setup_entry(
     """Set up OpenCARWINGS device trackers from a config entry."""
     coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
 
-    # Get initial car data
-    car_data = coordinator.data
+    # Track discovered VINs to prevent duplicates
+    known_vins = set()
 
-    entities = []
-
-    # Create device tracker for each car with valid location data
-    for vin, car_info in car_data.items():
+    def _add_entities_for_vin(vin: str, car_info: dict[str, Any]) -> None:
+        """Add entities for a specific VIN."""
+        entities = []
         # Only create tracker if we have valid location data
         if (car_info.get("location_latitude") is not None and
             car_info.get("location_longitude") is not None):
@@ -42,8 +41,25 @@ async def async_setup_entry(
                     car_info=car_info,
                 )
             )
+        
+        if entities:
+            async_add_entities(entities)
+            known_vins.add(vin)
 
-    async_add_entities(entities)
+    # Add initial cars
+    for vin, car_info in coordinator.data.items():
+        _add_entities_for_vin(vin, car_info)
+
+    # Listen for new cars
+    @callback
+    def _async_on_data_updated() -> None:
+        """Handle data updates."""
+        for vin, car_info in coordinator.data.items():
+            if vin not in known_vins:
+                _LOGGER.debug("Discovered new car %s in device_tracker platform", vin)
+                _add_entities_for_vin(vin, car_info)
+
+    entry.async_on_unload(coordinator.async_add_listener(_async_on_data_updated))
 
 class OpenCarwingsDeviceTracker(CoordinatorEntity, TrackerEntity):
     """Representation of an OpenCARWINGS device tracker."""

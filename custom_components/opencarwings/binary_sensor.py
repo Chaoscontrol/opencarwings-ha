@@ -24,13 +24,12 @@ async def async_setup_entry(
     """Set up OpenCARWINGS binary sensors from a config entry."""
     coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
 
-    # Get initial car data
-    car_data = coordinator.data
+    # Track discovered VINs to prevent duplicates
+    known_vins = set()
 
-    entities = []
-
-    # Create binary sensors for each car
-    for vin, car_info in car_data.items():
+    def _add_entities_for_vin(vin: str, car_info: dict[str, Any]) -> None:
+        """Add entities for a specific VIN."""
+        entities = []
         for sensor_type, sensor_config in BINARY_SENSOR_TYPES.items():
             # Check if the required data exists
             value_key = sensor_config["value_key"]
@@ -45,7 +44,24 @@ async def async_setup_entry(
                     )
                 )
 
-    async_add_entities(entities)
+        if entities:
+            async_add_entities(entities)
+            known_vins.add(vin)
+
+    # Add initial cars
+    for vin, car_info in coordinator.data.items():
+        _add_entities_for_vin(vin, car_info)
+
+    # Listen for new cars
+    @callback
+    def _async_on_data_updated() -> None:
+        """Handle data updates."""
+        for vin, car_info in coordinator.data.items():
+            if vin not in known_vins:
+                _LOGGER.debug("Discovered new car %s in binary_sensor platform", vin)
+                _add_entities_for_vin(vin, car_info)
+
+    entry.async_on_unload(coordinator.async_add_listener(_async_on_data_updated))
 
 
 class OpenCarwingsBinarySensor(CoordinatorEntity, BinarySensorEntity):

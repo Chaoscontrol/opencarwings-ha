@@ -54,7 +54,7 @@ BUTTON_TYPES = [
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up OpenCARWINGS button entities from a config entry."""
@@ -62,13 +62,15 @@ async def async_setup_entry(
         config_entry.entry_id
     ]["coordinator"]
 
-    entities = []
+    # Track discovered VINs to prevent duplicates
+    known_vins = set()
 
-    # Create button entities for each car
-    for vin, car_data in coordinator.data.items():
+    def _add_entities_for_vin(vin: str, car_info: dict[str, Any]) -> None:
+        """Add entities for a specific VIN."""
+        entities = []
         # Get car metadata for device info
         # Create car name for display
-        device_display_name = get_device_display_name(car_data)
+        device_display_name = get_device_display_name(car_info)
 
         for button_config in BUTTON_TYPES:
             entities.append(
@@ -77,11 +79,28 @@ async def async_setup_entry(
                     vin=vin,
                     button_config=button_config,
                     device_display_name=device_display_name,
-                    car_info=car_data,
+                    car_info=car_info,
                 )
             )
 
-    async_add_entities(entities)
+        if entities:
+            async_add_entities(entities)
+            known_vins.add(vin)
+
+    # Add initial cars
+    for vin, car_info in coordinator.data.items():
+        _add_entities_for_vin(vin, car_info)
+
+    # Listen for new cars
+    @callback
+    def _async_on_data_updated() -> None:
+        """Handle data updates."""
+        for vin, car_info in coordinator.data.items():
+            if vin not in known_vins:
+                _LOGGER.debug("Discovered new car %s in button platform", vin)
+                _add_entities_for_vin(vin, car_info)
+
+    config_entry.async_on_unload(coordinator.async_add_listener(_async_on_data_updated))
 
 
 class OpenCarwingsButton(CoordinatorEntity, ButtonEntity):

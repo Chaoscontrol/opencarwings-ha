@@ -33,6 +33,7 @@ A Home Assistant integration for OpenCARWINGS that provides real-time data from 
 This integration relies on the OpenCARWINGS API, which is a bridge to the OCW and the car.
 1. **Periodic Polling**: The integration checks OpenCARWINGS for new data every **5 minutes**.
 2. **Post-Command Polling**: When you send a command (like "Start Charging"), the integration automatically checks for updates 30 seconds and 60 seconds later to capture the new status.
+3. **Dynamic Discovery**: If you add a new car to your account, it will be automatically detected during a periodic refresh. A new device and all its sensors will show up in Home Assistant automatically, no restart required.
 
 > **Note**: The car itself may take a minute or two to wake up and report new data to the server. If "Last Updated" doesn't change immediately, it means the car hasn't reported in yet.
 

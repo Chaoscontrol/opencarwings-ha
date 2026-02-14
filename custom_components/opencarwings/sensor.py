@@ -29,13 +29,12 @@ async def async_setup_entry(
     # Check options first (for reconfiguration), then fall back to data
     distance_unit = entry.options.get("distance_unit", entry.data.get("distance_unit", "km"))
 
-    # Get initial car data
-    car_data = coordinator.data
+    # Track discovered VINs to prevent duplicates
+    known_vins = set()
 
-    entities = []
-
-    # Create sensors for each car
-    for vin, car_info in car_data.items():
+    def _add_entities_for_vin(vin: str, car_info: dict[str, Any]) -> None:
+        """Add entities for a specific VIN."""
+        entities = []
         for sensor_type, sensor_config in SENSOR_TYPES.items():
             # Check if the sensor type exists in car data and has a valid value
             if sensor_type in car_info and car_info[sensor_type] is not None:
@@ -49,8 +48,25 @@ async def async_setup_entry(
                         distance_unit=distance_unit,
                     )
                 )
+        
+        if entities:
+            async_add_entities(entities)
+            known_vins.add(vin)
 
-    async_add_entities(entities)
+    # Add initial cars
+    for vin, car_info in coordinator.data.items():
+        _add_entities_for_vin(vin, car_info)
+
+    # Listen for new cars
+    @callback
+    def _async_on_data_updated() -> None:
+        """Handle data updates."""
+        for vin, car_info in coordinator.data.items():
+            if vin not in known_vins:
+                _LOGGER.debug("Discovered new car %s in sensor platform", vin)
+                _add_entities_for_vin(vin, car_info)
+
+    entry.async_on_unload(coordinator.async_add_listener(_async_on_data_updated))
 
 
 class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):

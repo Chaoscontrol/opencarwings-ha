@@ -39,7 +39,7 @@ This integration relies on the OpenCARWINGS API, which is a bridge to the OCW an
 If a car is removed from your OpenCARWINGS account:
 1. All associated entities in Home Assistant will be marked as **Unavailable**.
 2. This preserves your historical data (energy usage, location history, etc.).
-3. If you wish to permanently remove the car from Home Assistant, you can use the **Delete** button on the Device page. This option only becomes available when the car is no longer present in the API data.
+3. If you wish to permanently remove the car from Home Assistant, you can use the **Delete** button on the Device page (3 dots). This option only becomes available when the car is no longer present in the API data.
 
 > **Note**: The car itself may take a minute or two to wake up and report new data to the server. If "Last Updated" doesn't change immediately, it means the car hasn't reported in yet.
 

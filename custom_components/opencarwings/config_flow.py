@@ -10,6 +10,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import DOMAIN, DEFAULT_SERVER_URL, CONF_DISTANCE_UNIT, UNIT_SYSTEMS
 from .api_client import OpenCarwingsApiClient
@@ -44,7 +45,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Test the API connection
             api_client = OpenCarwingsApiClient(
                 user_input[CONF_API_KEY],
-                user_input[CONF_URL]
+                user_input[CONF_URL],
+                session=async_get_clientsession(self.hass),
             )
 
             # Test connection

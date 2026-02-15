@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Dict, List, Optional
+import random
+from typing import Any, Dict, List
+from urllib.parse import urlsplit
 
 import aiohttp
 
@@ -11,31 +13,116 @@ from .const import DEFAULT_SERVER_URL
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class OpenCarwingsApiClient:
     """Client for OpenCARWINGS API."""
 
-    def __init__(self, api_key: str, server_url: str = DEFAULT_SERVER_URL) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        server_url: str = DEFAULT_SERVER_URL,
+        session: aiohttp.ClientSession | None = None,
+    ) -> None:
         """Initialize the API client."""
         self.api_key = api_key
         self.server_url = server_url.rstrip("/")
-        self.session = aiohttp.ClientSession()
+        self._owns_session = session is None
+        self.session = session or aiohttp.ClientSession()
+
+    def _build_headers(self) -> dict[str, str]:
+        """Build authorization headers for OpenCARWINGS API calls."""
+        return {
+            "Authorization": f"Token {self.api_key}",
+            "Content-Type": "application/json",
+        }
+
+    def _is_dns_timeout_error(self, err: aiohttp.ClientError) -> bool:
+        """Return True when this client error matches a DNS timeout pattern."""
+        message = str(err).lower()
+        if "dns" in message and "timeout" in message:
+            return True
+
+        dns_error_cls = getattr(aiohttp, "ClientConnectorDNSError", None)
+        if dns_error_cls and isinstance(err, dns_error_cls):
+            os_error = getattr(err, "os_error", None)
+            if os_error and "timeout" in str(os_error).lower():
+                return True
+        return False
+
+    async def _async_request_json(
+        self,
+        method: str,
+        url: str,
+        *,
+        json_payload: dict[str, Any] | None = None,
+    ) -> Any:
+        """Send API request with a single retry for transient DNS timeout failures."""
+        host = urlsplit(url).hostname or "unknown"
+        path = urlsplit(url).path or "/"
+        max_attempts = 2
+
+        for attempt in range(1, max_attempts + 1):
+            try:
+                async with asyncio.timeout(30):
+                    async with self.session.request(
+                        method,
+                        url,
+                        headers=self._build_headers(),
+                        json=json_payload,
+                    ) as response:
+                        response.raise_for_status()
+                        return await response.json()
+            except aiohttp.ClientError as err:
+                err_name = err.__class__.__name__
+                if attempt < max_attempts and self._is_dns_timeout_error(err):
+                    delay = 0.25 + (random.random() * 0.5)
+                    _LOGGER.warning(
+                        "OpenCARWINGS request DNS timeout; retrying host=%s path=%s "
+                        "attempt=%s/%s delay=%.2fs error=%s",
+                        host,
+                        path,
+                        attempt,
+                        max_attempts,
+                        delay,
+                        err_name,
+                    )
+                    _LOGGER.debug(
+                        "OpenCARWINGS DNS timeout details host=%s path=%s error=%s",
+                        host,
+                        path,
+                        err,
+                    )
+                    await asyncio.sleep(delay)
+                    continue
+
+                _LOGGER.debug(
+                    "OpenCARWINGS request failed without retry host=%s path=%s "
+                    "attempt=%s/%s error=%s details=%s",
+                    host,
+                    path,
+                    attempt,
+                    max_attempts,
+                    err_name,
+                    err,
+                )
+                raise
+            except asyncio.TimeoutError:
+                _LOGGER.debug(
+                    "OpenCARWINGS request timed out host=%s path=%s attempt=%s/%s",
+                    host,
+                    path,
+                    attempt,
+                    max_attempts,
+                )
+                raise
 
     async def async_get_car_data(self) -> Dict[str, Any]:
         """Get car data from OpenCARWINGS API."""
         url = f"{self.server_url}/api/car/"
 
         try:
-            async with asyncio.timeout(30):
-                headers = {
-                    "Authorization": f"Token {self.api_key}",
-                    "Content-Type": "application/json",
-                }
-
-                response = await self.session.get(url, headers=headers)
-                response.raise_for_status()
-
-                data = await response.json()
-                return self._process_car_data(data)
+            data = await self._async_request_json("GET", url)
+            return self._process_car_data(data)
 
         except aiohttp.ClientError as err:
             _LOGGER.error("Error communicating with OpenCARWINGS API: %s", err)
@@ -52,17 +139,8 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/car/{vin}/"
 
         try:
-            async with asyncio.timeout(30):
-                headers = {
-                    "Authorization": f"Token {self.api_key}",
-                    "Content-Type": "application/json",
-                }
-
-                response = await self.session.get(url, headers=headers)
-                response.raise_for_status()
-
-                data = await response.json()
-                return self._process_specific_car_data(data)
+            data = await self._async_request_json("GET", url)
+            return self._process_specific_car_data(data)
 
         except aiohttp.ClientError as err:
             _LOGGER.error("Error getting specific car data for VIN %s: %s", vin, err)
@@ -79,17 +157,8 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/alerts/{vin}/"
 
         try:
-            async with asyncio.timeout(30):
-                headers = {
-                    "Authorization": f"Token {self.api_key}",
-                    "Content-Type": "application/json",
-                }
-
-                response = await self.session.get(url, headers=headers)
-                response.raise_for_status()
-
-                data = await response.json()
-                return data if isinstance(data, list) else []
+            data = await self._async_request_json("GET", url)
+            return data if isinstance(data, list) else []
 
         except aiohttp.ClientError as err:
             _LOGGER.error("Error getting alerts for VIN %s: %s", vin, err)
@@ -106,17 +175,8 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/probe/location/{vin}/"
 
         try:
-            async with asyncio.timeout(30):
-                headers = {
-                    "Authorization": f"Token {self.api_key}",
-                    "Content-Type": "application/json",
-                }
-
-                response = await self.session.get(url, headers=headers)
-                response.raise_for_status()
-
-                data = await response.json()
-                return data if isinstance(data, dict) else {}
+            data = await self._async_request_json("GET", url)
+            return data if isinstance(data, dict) else {}
 
         except aiohttp.ClientError as err:
             _LOGGER.error("Error getting location for VIN %s: %s", vin, err)
@@ -137,38 +197,28 @@ class OpenCarwingsApiClient:
         url = f"{self.server_url}/api/command/{vin}/"
 
         try:
-            async with asyncio.timeout(30):
-                headers = {
-                    "Authorization": f"Token {self.api_key}",
-                    "Content-Type": "application/json",
-                }
+            # Build the command payload
+            command_payload = {
+                "command_type": command_type,
+            }
 
-                # Build the command payload
-                command_payload = {
-                    "command_type": command_type,
-                }
+            if payload:
+                command_payload.update(payload)
 
-                if payload:
-                    command_payload.update(payload)
+            data = await self._async_request_json("POST", url, json_payload=command_payload)
 
-                response = await self.session.post(url, headers=headers, json=command_payload)
-                response.raise_for_status()
+            # Verify success based on 'status' OR 'message' content
+            is_success = (
+                data.get("status") == "success" or
+                "successfully" in str(data.get("message", "")).lower()
+            )
 
-                # Check if the command was successful
-                data = await response.json()
-                
-                # Verify success based on 'status' OR 'message' content
-                is_success = (
-                    data.get("status") == "success" or 
-                    "successfully" in str(data.get("message", "")).lower()
-                )
+            if is_success:
+                _LOGGER.info("Command %s sent successfully to car %s", command_type, vin)
+                return True
 
-                if is_success:
-                    _LOGGER.info("Command %s sent successfully to car %s", command_type, vin)
-                    return True
-                else:
-                    _LOGGER.warning("Command %s sent but response indicated issues: %s", command_type, data)
-                    return False
+            _LOGGER.warning("Command %s sent but response indicated issues: %s", command_type, data)
+            return False
 
         except aiohttp.ClientError as err:
             _LOGGER.error("Error sending command %s to car %s: %s", command_type, vin, err)
@@ -361,4 +411,5 @@ class OpenCarwingsApiClient:
 
     async def async_close(self) -> None:
         """Close the client session."""
-        await self.session.close()
+        if self._owns_session and not self.session.closed:
+            await self.session.close()

@@ -6,6 +6,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
@@ -26,9 +27,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
 
     # Initialize API client
+    session = async_get_clientsession(hass)
     api_client = OpenCarwingsApiClient(
         entry.data["api_key"],
-        entry.data["server_url"]
+        entry.data["server_url"],
+        session=session,
     )
 
     # Create data update coordinator

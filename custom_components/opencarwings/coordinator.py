@@ -63,6 +63,12 @@ class OpenCarwingsDataUpdateCoordinator(DataUpdateCoordinator):
             return detailed_car_data
 
         except Exception as err:
+            _LOGGER.debug(
+                "OpenCARWINGS update failure type=%s details=%s",
+                err.__class__.__name__,
+                err,
+                exc_info=True,
+            )
             _LOGGER.error("Error updating OpenCARWINGS data: %s", err)
             raise UpdateFailed(f"Failed to update OpenCARWINGS data: {err}") from err
 

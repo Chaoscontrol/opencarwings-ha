@@ -56,10 +56,12 @@ class OpenCarwingsApiClient:
         *,
         json_payload: dict[str, Any] | None = None,
     ) -> Any:
-        """Send API request with a single retry for transient DNS timeout failures."""
+        """Send API request with retries and backoff for transient DNS timeout failures."""
         host = urlsplit(url).hostname or "unknown"
         path = urlsplit(url).path or "/"
-        max_attempts = 2
+        max_attempts = 3
+        base_delay = 2.0
+        jitter_max = 0.5
 
         for attempt in range(1, max_attempts + 1):
             try:
@@ -75,8 +77,8 @@ class OpenCarwingsApiClient:
             except aiohttp.ClientError as err:
                 err_name = err.__class__.__name__
                 if attempt < max_attempts and self._is_dns_timeout_error(err):
-                    delay = 0.25 + (random.random() * 0.5)
-                    _LOGGER.warning(
+                    delay = (base_delay * (2 ** (attempt - 1))) + (random.random() * jitter_max)
+                    _LOGGER.debug(
                         "OpenCARWINGS request DNS timeout; retrying host=%s path=%s "
                         "attempt=%s/%s delay=%.2fs error=%s",
                         host,

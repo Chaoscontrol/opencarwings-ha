@@ -22,6 +22,24 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    @staticmethod
+    def _build_user_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+        """Build schema for the user step while preserving previous input."""
+        defaults = defaults or {}
+        return vol.Schema(
+            {
+                vol.Required(CONF_API_KEY, default=defaults.get(CONF_API_KEY, "")): str,
+                vol.Required(
+                    CONF_URL,
+                    default=defaults.get(CONF_URL, DEFAULT_SERVER_URL),
+                ): str,
+                vol.Required(
+                    CONF_DISTANCE_UNIT,
+                    default=defaults.get(CONF_DISTANCE_UNIT, "km"),
+                ): vol.In(UNIT_SYSTEMS),
+            }
+        )
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
@@ -29,13 +47,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is None:
             return self.async_show_form(
                 step_id="user",
-                data_schema=vol.Schema(
-                    {
-                        vol.Required(CONF_API_KEY): str,
-                        vol.Required(CONF_URL, default=DEFAULT_SERVER_URL): str,
-                        vol.Required(CONF_DISTANCE_UNIT, default="km"): vol.In(UNIT_SYSTEMS),
-                    }
-                ),
+                data_schema=self._build_user_schema(),
             )
 
         # Validate the configuration
@@ -70,13 +82,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors["base"] = "auth"
             return self.async_show_form(
                 step_id="user",
-                data_schema=vol.Schema(
-                    {
-                        vol.Required(CONF_API_KEY): str,
-                        vol.Required(CONF_URL, default=DEFAULT_SERVER_URL): str,
-                        vol.Required(CONF_DISTANCE_UNIT, default="km"): vol.In(UNIT_SYSTEMS),
-                    }
-                ),
+                data_schema=self._build_user_schema(user_input),
                 errors=errors,
             )
 

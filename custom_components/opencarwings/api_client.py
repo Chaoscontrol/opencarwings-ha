@@ -34,6 +34,7 @@ class OpenCarwingsApiClient:
         return {
             "Authorization": f"Token {self.api_key}",
             "Content-Type": "application/json",
+            "User-Agent": "HomeAssistant-OpenCarwings/1.0",
         }
 
     def _is_dns_timeout_error(self, err: aiohttp.ClientError) -> bool:

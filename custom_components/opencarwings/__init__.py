@@ -6,11 +6,11 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN
 from .api_client import OpenCarwingsApiClient
+from .const import CONF_DISTANCE_UNIT, DOMAIN
 from .coordinator import OpenCarwingsDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -22,9 +22,21 @@ PLATFORMS = [
     Platform.BUTTON,
 ]
 
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up OpenCARWINGS from a config entry."""
     hass.data.setdefault(DOMAIN, {})
+
+    # Migrate the legacy distance option into config-entry data without
+    # replacing the entry, so all device and entity registry links remain intact.
+    if CONF_DISTANCE_UNIT in entry.options:
+        data = {
+            **entry.data,
+            CONF_DISTANCE_UNIT: entry.options[CONF_DISTANCE_UNIT],
+        }
+        options = dict(entry.options)
+        options.pop(CONF_DISTANCE_UNIT)
+        hass.config_entries.async_update_entry(entry, data=data, options=options)
 
     # Initialize API client
     session = async_get_clientsession(hass)
@@ -48,15 +60,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    # Reload entry when options update
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
-
     return True
 
-
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry."""
-    await hass.config_entries.async_reload(entry.entry_id)
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""

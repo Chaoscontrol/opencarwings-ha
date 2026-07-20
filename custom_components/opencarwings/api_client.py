@@ -57,7 +57,7 @@ class OpenCarwingsApiClient:
         *,
         json_payload: dict[str, Any] | None = None,
     ) -> Any:
-        """Send API request with retries and backoff for transient DNS timeout failures."""
+        """Send a request with retries for transient DNS timeout failures."""
         host = urlsplit(url).hostname or "unknown"
         path = urlsplit(url).path or "/"
         max_attempts = 3
@@ -78,7 +78,9 @@ class OpenCarwingsApiClient:
             except aiohttp.ClientError as err:
                 err_name = err.__class__.__name__
                 if attempt < max_attempts and self._is_dns_timeout_error(err):
-                    delay = (base_delay * (2 ** (attempt - 1))) + (random.random() * jitter_max)
+                    delay = (base_delay * (2 ** (attempt - 1))) + (
+                        random.random() * jitter_max
+                    )
                     _LOGGER.debug(
                         "OpenCARWINGS request DNS timeout; retrying host=%s path=%s "
                         "attempt=%s/%s delay=%.2fs error=%s",
@@ -152,7 +154,9 @@ class OpenCarwingsApiClient:
             _LOGGER.error("Timeout while getting specific car data for VIN %s", vin)
             raise
         except ValueError as err:
-            _LOGGER.error("Error parsing specific car response for VIN %s: %s", vin, err)
+            _LOGGER.error(
+                "Error parsing specific car response for VIN %s: %s", vin, err
+            )
             raise
 
     async def async_get_car_alerts(self, vin: str) -> List[Dict[str, Any]]:
@@ -195,7 +199,12 @@ class OpenCarwingsApiClient:
         """Send refresh command to car."""
         return await self.async_send_command(vin, 1, {"command": "refresh"})
 
-    async def async_send_command(self, vin: str, command_type: int, payload: dict[str, Any] = None) -> bool:
+    async def async_send_command(
+        self,
+        vin: str,
+        command_type: int,
+        payload: dict[str, Any] | None = None,
+    ) -> bool:
         """Send a command to the car."""
         url = f"{self.server_url}/api/command/{vin}/"
 
@@ -208,29 +217,45 @@ class OpenCarwingsApiClient:
             if payload:
                 command_payload.update(payload)
 
-            data = await self._async_request_json("POST", url, json_payload=command_payload)
-
-            # Verify success based on 'status' OR 'message' content
-            is_success = (
-                data.get("status") == "success" or
-                "successfully" in str(data.get("message", "")).lower()
+            data = await self._async_request_json(
+                "POST", url, json_payload=command_payload
             )
 
+            # Verify success based on 'status' OR 'message' content
+            is_success = data.get("status") == "success" or "successfully" in str(
+                data.get("message", "")
+            ).lower()
+
             if is_success:
-                _LOGGER.info("Command %s sent successfully to car %s", command_type, vin)
+                _LOGGER.info(
+                    "Command %s sent successfully to car %s", command_type, vin
+                )
                 return True
 
-            _LOGGER.warning("Command %s sent but response indicated issues: %s", command_type, data)
+            _LOGGER.warning(
+                "Command %s sent but response indicated an issue (status=%s)",
+                command_type,
+                data.get("status"),
+            )
             return False
 
         except aiohttp.ClientError as err:
-            _LOGGER.error("Error sending command %s to car %s: %s", command_type, vin, err)
+            _LOGGER.error(
+                "Error sending command %s to car %s: %s", command_type, vin, err
+            )
             return False
         except asyncio.TimeoutError:
-            _LOGGER.error("Timeout while sending command %s to car %s", command_type, vin)
+            _LOGGER.error(
+                "Timeout while sending command %s to car %s", command_type, vin
+            )
             return False
         except Exception as err:
-            _LOGGER.error("Unexpected error sending command %s to car %s: %s", command_type, vin, err)
+            _LOGGER.error(
+                "Unexpected error sending command %s to car %s: %s",
+                command_type,
+                vin,
+                err,
+            )
             return False
 
     def _process_car_data(self, raw_data: Any) -> Dict[str, Any]:
@@ -277,10 +302,6 @@ class OpenCarwingsApiClient:
         """Process raw car data from /api/car/{vin}/ into structured format."""
         processed_data = {}
         
-        # Remove sensitive sms_config if present
-        if isinstance(raw_data, dict) and "sms_config" in raw_data:
-            raw_data.pop("sms_config")
-
         try:
             if not isinstance(raw_data, dict):
                 _LOGGER.error("Expected car data to be dict, got: %s", type(raw_data))
@@ -288,7 +309,7 @@ class OpenCarwingsApiClient:
 
             vin = raw_data.get("vin", "unknown")
             if not vin or vin == "unknown":
-                _LOGGER.warning("Car data missing VIN: %s", raw_data)
+                _LOGGER.warning("OpenCARWINGS returned car data without a VIN")
                 return processed_data
 
             # Extract nested data
@@ -313,15 +334,12 @@ class OpenCarwingsApiClient:
                 "tcu_serial": raw_data.get("tcu_serial"),
                 "iccid": raw_data.get("iccid"),
                 "tcu_ver": raw_data.get("tcu_ver"),
-                "tcu_user": raw_data.get("tcu_user"),
-                "tcu_pass": raw_data.get("tcu_pass"),
                 "disable_auth": raw_data.get("disable_auth"),
                 "periodic_refresh": raw_data.get("periodic_refresh"),
                 "periodic_refresh_running": raw_data.get("periodic_refresh_running"),
                 "command_id": raw_data.get("command_id"),
                 "command_result": raw_data.get("command_result"),
                 "command_requested": raw_data.get("command_requested"),
-                "command_payload": raw_data.get("command_payload"),
                 "command_type": raw_data.get("command_type"),
                 "command_type_display": raw_data.get("command_type_display"),
                 "command_result_display": raw_data.get("command_result_display"),
@@ -341,8 +359,6 @@ class OpenCarwingsApiClient:
                 # TCU Configuration data as attributes
                 "tcu_dial_code": tcu_config.get("dial_code"),
                 "tcu_apn": tcu_config.get("apn"),
-                "tcu_apn_user": tcu_config.get("apn_user"),
-                "tcu_apn_password": tcu_config.get("apn_password"),
                 "tcu_dns1": tcu_config.get("dns1"),
                 "tcu_dns2": tcu_config.get("dns2"),
                 "tcu_server_url": tcu_config.get("server_url"),
@@ -394,10 +410,9 @@ class OpenCarwingsApiClient:
 
         except Exception as err:
             _LOGGER.error("Error processing specific car data: %s", err)
-            _LOGGER.debug("Raw data that caused error: %s", raw_data)
             return {}
 
-        _LOGGER.debug("Processed specific car data: %s", processed_data)
+        _LOGGER.debug("Processed detailed OpenCARWINGS data for vehicle %s", vin)
         return processed_data
 
     def _safe_get(self, data: Dict[str, Any], *keys: str) -> Any:

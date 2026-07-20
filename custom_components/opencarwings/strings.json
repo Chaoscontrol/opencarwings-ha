@@ -3,31 +3,41 @@
     "step": {
       "user": {
         "title": "Connect to OpenCARWINGS",
-        "description": "Please enter your API key and server URL.",
+        "description": "Enter the API key and server URL for your OpenCARWINGS account.",
         "data": {
-          "api_key": "API Key",
+          "api_key": "API key",
           "server_url": "Server URL",
-          "distance_unit": "Choose the units used in your car dashboard. This affects the Odometer entity."
+          "distance_unit": "Distance unit for the odometer and range entities"
+        }
+      },
+      "reconfigure": {
+        "title": "Update OpenCARWINGS settings",
+        "description": "Update the connection details or distance unit without removing your devices or entities.",
+        "data": {
+          "api_key": "API key",
+          "server_url": "Server URL",
+          "distance_unit": "Distance unit for the odometer and range entities"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to OpenCARWINGS",
+        "description": "OpenCARWINGS rejected the saved connection details. Enter a working API key and server URL.",
+        "data": {
+          "api_key": "API key",
+          "server_url": "Server URL"
         }
       }
     },
     "error": {
-      "auth": "Invalid API key or server URL",
-      "cannot_connect": "Failed to connect",
+      "cannot_connect": "Unable to connect to the OpenCARWINGS server",
+      "invalid_auth": "The API key was rejected by the OpenCARWINGS server",
+      "invalid_url": "Enter a valid HTTP or HTTPS server URL without credentials, a query, or a fragment",
       "unknown": "Unexpected error"
     },
     "abort": {
-      "already_configured": "Device is already configured"
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "OpenCARWINGS Options",
-        "data": {
-          "distance_unit": "Choose the units used in your car dashboard. This affects the Odometer entity."
-        }
-      }
+      "already_configured": "This account is already configured",
+      "reauth_successful": "OpenCARWINGS was reconnected successfully",
+      "reconfigure_successful": "OpenCARWINGS settings were updated successfully"
     }
   }
 }

@@ -4,8 +4,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-_LOGGER = logging.getLogger(__name__)
-
 from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
@@ -15,8 +13,10 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, BINARY_SENSOR_TYPES, get_device_display_name
+from .const import BINARY_SENSOR_TYPES, DOMAIN, get_device_display_name
 from .coordinator import OpenCarwingsDataUpdateCoordinator
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(

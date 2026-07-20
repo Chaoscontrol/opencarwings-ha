@@ -6,11 +6,11 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.const import EntityCategory
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, SENSOR_TYPES, get_device_display_name
@@ -26,8 +26,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up OpenCARWINGS sensors from a config entry."""
     coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
-    # Check options first (for reconfiguration), then fall back to data
-    distance_unit = entry.options.get("distance_unit", entry.data.get("distance_unit", "km"))
+    distance_unit = entry.data.get("distance_unit", "km")
 
     # Track discovered VINs to prevent duplicates
     known_vins = set()
@@ -48,7 +47,7 @@ async def async_setup_entry(
                         distance_unit=distance_unit,
                     )
                 )
-        
+
         if entities:
             async_add_entities(entities)
             known_vins.add(vin)
@@ -94,16 +93,16 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
         device_display_name = get_device_display_name(car_info)
 
         # Create unique_id with VIN
-        sensor_name_clean = sensor_config['name'].replace(' ', '_').lower()
+        sensor_name_clean = sensor_config["name"].replace(" ", "_").lower()
         self._attr_unique_id = f"{vin}_{sensor_name_clean}"
-        
+
         # Entity name (without device prefix - has_entity_name handles this)
-        self._attr_name = sensor_config['name']
-        
+        self._attr_name = sensor_config["name"]
+
         self._attr_native_unit_of_measurement = sensor_config["unit"]
         self._attr_icon = sensor_config["icon"]
         self._attr_device_class = sensor_config["device_class"]
-        
+
         # Set state_class if defined
         if "state_class" in sensor_config:
             state_class_value = sensor_config["state_class"]
@@ -113,31 +112,36 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
                 self._attr_state_class = SensorStateClass.TOTAL_INCREASING
             elif state_class_value == "total":
                 self._attr_state_class = SensorStateClass.TOTAL
-        
+
         # Apply distance unit settings
         if sensor_type == "odometer":
             self._attr_native_unit_of_measurement = distance_unit
         elif sensor_type in ["range_acon", "range_acoff"]:
             self._attr_suggested_unit_of_measurement = distance_unit
-        
+
         # Set entity category if defined
         if "entity_category" in sensor_config:
-            self._attr_entity_category = EntityCategory(sensor_config["entity_category"])
+            self._attr_entity_category = EntityCategory(
+                sensor_config["entity_category"]
+            )
 
         # Set suggested display precision from config or defaults
         if "suggested_display_precision" in sensor_config:
-            self._attr_suggested_display_precision = sensor_config["suggested_display_precision"]
+            self._attr_suggested_display_precision = sensor_config[
+                "suggested_display_precision"
+            ]
         elif sensor_type in ["soc", "soc_display"]:
             self._attr_suggested_display_precision = 1
-        
+
         # Create device info for proper device grouping
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, vin)},
             name=device_display_name,
-            manufacturer=car_info.get('make', 'Nissan'),
-            model=car_info.get('model', 'LEAF'),
-            suggested_area="Garage" if car_info.get('location_home') else None,
+            manufacturer=car_info.get("make", "Nissan"),
+            model=car_info.get("model", "LEAF"),
+            suggested_area="Garage" if car_info.get("location_home") else None,
         )
+
     @property
     def available(self) -> bool:
         """Return if entity is available."""
@@ -186,8 +190,6 @@ class OpenCarwingsSensor(CoordinatorEntity, SensorEntity):
             return {
                 "tcu_dial_code": latest_data.get("tcu_dial_code"),
                 "tcu_apn": latest_data.get("tcu_apn"),
-                "tcu_apn_user": latest_data.get("tcu_apn_user"),
-                "tcu_apn_password": latest_data.get("tcu_apn_password"),
                 "tcu_dns1": latest_data.get("tcu_dns1"),
                 "tcu_dns2": latest_data.get("tcu_dns2"),
                 "tcu_server_url": latest_data.get("tcu_server_url"),

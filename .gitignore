@@ -1,3 +1,31 @@
+# Python build and test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+.venv/
+venv/
+
+# Local Home Assistant and credential files
+.env
+.env.*
+!.env.example
+.storage/
+secrets.yaml
+home-assistant.log*
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+
+# Local deployment helpers
 sync-ha-dev*
-.vscode
-/tests

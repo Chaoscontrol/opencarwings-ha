@@ -1,99 +1,134 @@
-# OpenCARWINGS Home Assistant Integration
+> [!IMPORTANT]
+> **AI / vibe-coded project.** This integration was vibe coded with AI for my own Home Assistant setup. I am sharing it in case someone else can benefit from it. It has run for several months without issues in my setup, so it is functional, but it may not be perfect and is provided without promises of official support.
 
-A Home Assistant integration for OpenCARWINGS that provides real-time data from your Nissan LEAF or other supported electric vehicles.
+# OpenCARWINGS for Home Assistant
 
-## Features
+An unofficial Home Assistant integration for viewing vehicle information and sending remote commands through an [OpenCARWINGS](https://github.com/developerfromjokela/opencarwings) server.
 
-- **Real-time vehicle data**: Battery level, range, charging status, and more
-- **Multiple vehicle support**: Handles multiple cars in your account automatically
-- **Automatic updates**: Polls data from OpenCARWINGS every 5 minutes
-- **Auto-Refresh**: Automatically polls for updates 30s and 60s after sending a command
-- **Control**: Start A/C, start/stop charging, and refresh data from the car.
-- **Flexible**: Works with the public OpenCarwings server or your own custom instance.
-- **Device Tracker**: GPS location with detailed vehicle attributes
-- **Configurable Units**: Choose between Kilometers and Miles during setup (affects Odometer entity)
+## What it does
+
+- Shows battery level, estimated range, charging state, battery health, odometer, connection details, and other vehicle information.
+- Adds controls to refresh vehicle data, start charging, start or stop climate control, and read the TCU configuration.
+- Adds a device tracker when OpenCARWINGS provides a vehicle location.
+- Supports every vehicle returned by the configured OpenCARWINGS account.
+- Discovers newly added vehicles automatically during a normal refresh.
+- Marks entities unavailable when a vehicle is removed, preserving Home Assistant history until you choose to delete the device.
+- Polls every five minutes and performs extra checks after a remote command so changes appear promptly.
+- Lets you choose kilometres or miles for range and odometer entities.
+
+## Before you install
+
+You need:
+
+- Home Assistant with access to install a custom integration.
+- An OpenCARWINGS account and its API key.
+- The URL of the OpenCARWINGS server you use. The default public server is `https://opencarwings.viaaq.eu`; self-hosted HTTP or HTTPS servers are also supported.
+
+This integration is not part of Home Assistant Core and is not maintained by the OpenCARWINGS project.
 
 ## Installation
 
-### HACS (Recommended)
+### HACS (recommended)
 
-1. Install HACS if you haven't already
-2. Add `https://github.com/Chaoscontrol/opencarwings-ha` as a custom repository in HACS
-3. Install the "OpenCARWINGS" integration
-4. Restart Home Assistant
+1. Open HACS in Home Assistant.
+2. Open the HACS menu and choose **Custom repositories**.
+3. Add `https://github.com/Chaoscontrol/opencarwings-ha` as an **Integration** repository.
+4. Find **OpenCARWINGS** in HACS and download it.
+5. Restart Home Assistant.
 
-### Manual Installation
+### Manual installation
 
-1. Copy the `custom_components/opencarwings` directory to your Home Assistant `custom_components` directory
-2. Restart Home Assistant
+1. Download this repository.
+2. Copy `custom_components/opencarwings` into the `custom_components` directory inside your Home Assistant configuration directory.
+3. Restart Home Assistant.
 
-## Monitoring & Updates
+## Setup
 
-### How Polling Works
-This integration relies on the OpenCARWINGS API, which is a bridge to the OCW and the car.
-1. **Periodic Polling**: The integration checks OpenCARWINGS for new data every **5 minutes**.
-2. **Post-Command Polling**: When you send a command (like "Start Charging"), the integration automatically checks for updates 30 seconds and 60 seconds later to capture the new status.
-3. **Dynamic Discovery**: If you add a new car to your account, it will be automatically detected during a periodic refresh. A new device and all its sensors will show up in Home Assistant automatically, no restart required.
+1. In Home Assistant, open **Settings → Devices & services**.
+2. Select **Add integration** and search for **OpenCARWINGS**.
+3. Enter your API key, OpenCARWINGS server URL, and preferred distance unit.
+4. Submit the form. Home Assistant checks the connection before saving it.
 
-### Handling Removed Vehicles
-If a car is removed from your OpenCARWINGS account:
-1. All associated entities in Home Assistant will be marked as **Unavailable**.
-2. This preserves your historical data (energy usage, location history, etc.).
-3. If you wish to permanently remove the car from Home Assistant, you can use the **Delete** button on the Device page (3 dots). This option only becomes available when the car is no longer present in the API data.
+Your OpenCARWINGS vehicles will appear as devices. The first load can take a little longer while the server and vehicle data are fetched.
 
-> **Note**: The car itself may take a minute or two to wake up and report new data to the server. If "Last Updated" doesn't change immediately, it means the car hasn't reported in yet.
+## Updating the API key, server, or units
 
+You do not need to delete and recreate the integration.
 
-## Entities Breakdown
+1. Open **Settings → Devices & services → OpenCARWINGS**.
+2. Open the menu for the existing entry and choose **Reconfigure**.
+3. Update the API key, server URL, or distance unit and submit the form.
 
-### Sensors
-These entities show the current state of your vehicle.
+The new connection is checked before it replaces the old one. The same Home Assistant config entry, devices, entities, automations, and history are retained.
 
-| Entity Name | Description | Unit |
-| :--- | :--- | :--- |
-| **Battery Level (SoC)** | High-precision battery percentage | % |
-| **Battery Level (Display)** | Estimated battery percentage shown on dash | % |
-| **Range (A/C On)** | Driving range with Climate Control ON | km/mi |
-| **Range (A/C Off)** | Driving range with Climate Control OFF | km/mi |
-| **Odometer** | Total distance traveled | km/mi |
-| **State of Health (SOH)** | Battery health relative to new | % |
-| **Charging Time (Full)** | Time to reach 100% (6kW) | min |
-| **Charging Time (Limit)** | Time to reach limit (if set) | min |
-| **Battery Capacity** | Energy content remaining | Wh |
-| **Battery Bars** | SoC displayed as 0-12 bars | bars |
-| **Capacity Bars** | Health displayed as 0-12 bars | bars |
-| **GIDs / Max GIDs** | Internal energy units | GID |
-| **Timestamps** | Last Connection, EV Info Updated, Location Updated | Time |
-| **TCU Configuration** | Diagnostic info (Sim ID, Signal, Carrier) | - |
+## Entities and controls
 
-### Binary Sensors
-Simple "Yes/No" indicators.
+The exact entities depend on the data your vehicle and OpenCARWINGS server provide.
 
-| Entity Name | Description |
-| :--- | :--- |
-| **Plugged In** | Is the charging cable connected? |
-| **Charging** | Is the car currently charging? |
-| **Quick Charging** | Is the car fast-charging (Chademo)? |
-| **Charge Complete** | Did charging finish successfully? |
-| **A/C Active** | Is the Climate Control running? |
-| **Eco Mode** | Is the car in Eco drive mode? |
-| **Car Running** | Is the ignition/motor on? |
+### Vehicle sensors
+
+- Battery state of charge, displayed state of charge, battery bars, capacity bars, battery content, GIDs, and state of health.
+- Range with climate control on and off, odometer, charge-time estimates, gear, and charging capability information.
+- Last vehicle update, last connection, signal level, carrier, periodic refresh, and latest command result.
+- TCU configuration details such as APN, DNS, server, proxy, and connection type. Passwords and usernames are deliberately not exposed.
+
+### Status sensors
+
+- Plugged in, charging, quick charging, and charge complete.
+- Climate control active, Eco mode, vehicle running, battery heater status, and 6 kW onboard-charger availability.
 
 ### Buttons
-Press these to send remote commands to your car.
 
-| Button Name | Action |
-| :--- | :--- |
-| **Refresh Data** | Asks the car to report its status now |
-| **Start Charging** | Begins charging immediately (if plugged in) |
-| **Start A/C** | Turns on Climate Control |
-| **Stop A/C** | Turns off Climate Control |
-| **Read TCU Configuration** | Fetches TCU configuration from the car |
+- **Refresh Data** asks the vehicle to send a fresh status update.
+- **Start Charging** starts charging when the vehicle is plugged in.
+- **Start A/C** and **Stop A/C** control climate control.
+- **Read TCU Configuration** asks the vehicle for its current connection configuration.
 
-### Device Tracker
-Shows the car's location on the map.
-- **Attributes**: Click the entity for details like `VIN`, `Sim ID`, `Navi ID`, `Firmware Versions`, and `Last Connection` times.
+### Device tracker
+
+When location data is available, the vehicle appears as a Home Assistant device tracker. OpenCARWINGS may take a minute or two to receive a new position after the vehicle wakes up.
+
+## Removed and newly added vehicles
+
+New vehicles are discovered automatically during polling. If a vehicle disappears from the OpenCARWINGS account, its entities become unavailable instead of being deleted. This keeps historical data intact.
+
+To permanently remove an absent vehicle, open its device page and use the **Delete** action. Home Assistant only permits deletion after the vehicle is no longer returned by the server.
+
+## Privacy and remote commands
+
+- Your API key is stored in the Home Assistant config entry and sent only to the server URL you configure.
+- Diagnostics redact the API key, server URL, VIN, location, SIM/TCU identifiers, and other personal vehicle data.
+- Location entities and their history are still visible to people who can access your Home Assistant instance.
+- Remote commands act on the real vehicle. Confirm that charging and climate-control commands are appropriate before using them in automations.
+
+## Troubleshooting
+
+### The setup or reconfigure form rejects the details
+
+- Confirm the API key is current and belongs to the selected server.
+- Confirm the URL starts with `http://` or `https://` and does not include login details, a query string, or a fragment.
+- Open the server URL in a browser to confirm it is reachable.
+
+The form does not replace a working configuration when validation fails.
+
+### Data has not changed after a command
+
+The integration checks again after a remote command, but the vehicle still needs time to wake up and report to OpenCARWINGS. Check the available vehicle update timestamps before repeating a command.
+
+### A temporary connection failure appears in the log
+
+Temporary DNS failures are retried automatically. Persistent failures usually mean the OpenCARWINGS server, local DNS, or internet connection is unavailable.
+
+### Reporting a problem
+
+Open an issue in the [GitHub issue tracker](https://github.com/Chaoscontrol/opencarwings-ha/issues) and include:
+
+- Your Home Assistant version and OpenCARWINGS integration version.
+- What you expected and what happened.
+- Relevant Home Assistant logs or downloaded diagnostics.
+
+Remove any information you do not want to share before posting publicly.
 
 ## License
 
-MIT License - See LICENSE file for details
+Released under the [MIT License](LICENSE).

@@ -1,13 +1,13 @@
 {
+  "domain": "opencarwings",
+  "name": "OpenCARWINGS",
   "codeowners": ["@Chaoscontrol"],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/Chaoscontrol/opencarwings-ha",
-  "domain": "opencarwings",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Chaoscontrol/opencarwings-ha/issues",
-  "name": "OpenCARWINGS",
   "requirements": [],
   "version": "1.0.0"
 }

@@ -33,7 +33,7 @@ BINARY_SENSOR_TYPES = {
     },
     "charge_finish": {
         "name": "Charge Complete",
-        "device_class": BinarySensorDeviceClass.BATTERY_CHARGING,
+        "device_class": None,
         "icon": "mdi:battery-charging-100",
         "value_key": "charge_finish",
     },
